@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KKiiim Notes</title>
+    <meta name="description"
+        content="A study archive for deep learning notes, organized as a browsable knowledge tree." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #f4efe7;
+            --bg-accent: #dde8e1;
+            --paper: rgba(255, 252, 247, 0.86);
+            --paper-strong: rgba(255, 252, 247, 0.96);
+            --ink: #1d2a26;
+            --muted: #66756e;
+            --line: rgba(23, 74, 58, 0.14);
+            --accent: #1f6a54;
+            --accent-strong: #0f4f3d;
+            --accent-soft: #dcefe7;
+            --shadow: 0 24px 60px rgba(33, 41, 37, 0.08);
+            --radius-xl: 28px;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Noto Serif SC", serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(31, 106, 84, 0.16), transparent 26%),
+                radial-gradient(circle at bottom right, rgba(180, 126, 84, 0.14), transparent 22%),
+                linear-gradient(180deg, var(--bg) 0%, #f7f3ed 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(23, 74, 58, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(23, 74, 58, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 90%);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .shell {
+            width: min(1120px, calc(100vw - 32px));
+            margin: 0 auto;
+            padding: 36px 0 64px;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: var(--radius-xl);
+            background:
+                linear-gradient(135deg, rgba(255, 252, 247, 0.95), rgba(250, 246, 240, 0.84)),
+                var(--paper);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: auto -40px -70px auto;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(31, 106, 84, 0.22), transparent 68%);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(31, 106, 84, 0.08);
+            color: var(--accent-strong);
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 0 6px rgba(31, 106, 84, 0.1);
+        }
+
+        h1 {
+            margin: 18px 0 14px;
+            font-size: clamp(2.5rem, 6vw, 4.8rem);
+            line-height: 0.98;
+            letter-spacing: -0.04em;
+        }
+
+        .hero p {
+            max-width: 700px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.02rem;
+            line-height: 1.8;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .chip {
+            padding: 11px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--paper-strong);
+            color: var(--accent-strong);
+            font-size: 0.95rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 22px;
+            margin-top: 22px;
+        }
+
+        .panel {
+            padding: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: var(--radius-lg);
+            background: var(--paper);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+
+        .panel h2,
+        .panel h3 {
+            margin: 0 0 10px;
+            font-size: 1.4rem;
+        }
+
+        .panel p,
+        .panel li {
+            color: var(--muted);
+            line-height: 1.75;
+        }
+
+        .panel ul {
+            margin: 12px 0 0;
+            padding-left: 18px;
+        }
+
+        .tree-wrap {
+            margin-top: 18px;
+            border-top: 1px solid var(--line);
+            padding-top: 18px;
+        }
+
+        .tree-folder {
+            margin: 0 0 10px;
+            padding-left: 0;
+        }
+
+        .tree-folder>summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            list-style: none;
+            transition: background 160ms ease, transform 160ms ease;
+        }
+
+        .tree-folder>summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .tree-folder>summary:hover {
+            background: rgba(31, 106, 84, 0.06);
+            transform: translateX(2px);
+        }
+
+        .caret {
+            width: 10px;
+            height: 10px;
+            border-right: 2px solid var(--accent);
+            border-bottom: 2px solid var(--accent);
+            transform: rotate(-45deg);
+            transition: transform 160ms ease;
+        }
+
+        .tree-folder[open]>summary .caret {
+            transform: rotate(45deg);
+        }
+
+        .folder-tag,
+        .file-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 0.82rem;
+        }
+
+        .folder-tag {
+            background: rgba(31, 106, 84, 0.1);
+            color: var(--accent-strong);
+        }
+
+        .file-tag {
+            background: rgba(180, 126, 84, 0.12);
+            color: #8b4a2d;
+        }
+
+        .tree-children {
+            margin-left: 18px;
+            padding-left: 18px;
+            border-left: 1px solid var(--line);
+        }
+
+        .tree-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            padding: 11px 14px;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+        }
+
+        .tree-link:hover {
+            border-color: rgba(31, 106, 84, 0.18);
+            background: rgba(31, 106, 84, 0.05);
+            transform: translateX(2px);
+        }
+
+        .mono {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 0.92rem;
+        }
+
+        .quick-links {
+            display: grid;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .quick-link {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, rgba(31, 106, 84, 0.08), rgba(31, 106, 84, 0.02));
+            border: 1px solid rgba(31, 106, 84, 0.12);
+        }
+
+        .quick-link strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--ink);
+        }
+
+        .footer-note {
+            margin-top: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero,
+            .panel {
+                padding: 24px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .shell {
+                width: min(100vw - 20px, 1120px);
+                padding-top: 18px;
+            }
+
+            h1 {
+                font-size: 2.45rem;
+            }
+
+            .tree-children {
+                margin-left: 10px;
+                padding-left: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="shell">
+        <section class="hero">
+            <div class="eyebrow">Knowledge Archive</div>
+            <h1>Learn</h1>
+            <p>
+                This is a GitHub Pages landing page for a study archive. Pages does not automatically expose a directory
+                tree,
+                so this homepage provides an explicit entry point for <span class="mono">Learn</span>, note navigation,
+                and a
+                cleaner reading flow.
+            </p>
+            <div class="chip-row">
+                <div class="chip">1 knowledge directory</div>
+                <div class="chip">1 deep learning note</div>
+                <div class="chip">Custom GitHub Pages landing page</div>
+            </div>
+        </section>
+
+        <section class="grid">
+            <article class="panel">
+                <h2>Directory Browser</h2>
+                <p>
+                    Expand folders to browse the tree. Open Markdown files in the in-site reader. Static assets such as
+                    images keep
+                    their original file links.
+                </p>
+
+                <div class="tree-wrap">
+                    <details class="tree-folder" open>
+                        <summary>
+                            <span class="caret"></span>
+                            <span class="folder-tag">DIR</span>
+                            <span>Learn</span>
+                        </summary>
+                        <div class="tree-children">
+                            <details class="tree-folder" open>
+                                <summary>
+                                    <span class="caret"></span>
+                                    <span class="folder-tag">DIR</span>
+                                    <span>DeepLearning</span>
+                                </summary>
+                                <div class="tree-children">
+                                    <details class="tree-folder" open>
+                                        <summary>
+                                            <span class="caret"></span>
+                                            <span class="folder-tag">DIR</span>
+                                            <span>1-Xinpeng-Qiu-Neural-Networks-and-Deep-Learning</span>
+                                        </summary>
+                                        <div class="tree-children">
+                                            <a class="tree-link"
+                                                href="viewer.html?path=Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/2.md">
+                                                <span class="file-tag">MD</span>
+                                                <span>2.md</span>
+                                            </a>
+                                            <a class="tree-link"
+                                                href="Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/image.png">
+                                                <span class="file-tag">IMG</span>
+                                                <span>image.png</span>
+                                            </a>
+                                        </div>
+                                    </details>
+                                </div>
+                            </details>
+                        </div>
+                    </details>
+                </div>
+            </article>
+
+            <aside class="panel">
+                <h3>Site Notes</h3>
+                <p>
+                    GitHub Pages publishes a static site. It does not behave like a file manager and will not
+                    automatically render a
+                    browsable directory tree. To expose folders, note entry points, and a visual shell, the site needs
+                    an explicit
+                    homepage.
+                </p>
+
+                <div class="quick-links">
+                    <a class="quick-link"
+                        href="viewer.html?path=Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/2.md">
+                        <strong>Open the current note</strong>
+                        <span>Linear regression, regularization, maximum likelihood, and bias-variance
+                            decomposition</span>
+                    </a>
+                    <a class="quick-link" href="viewer.html?path=README.md">
+                        <strong>Open the repository README</strong>
+                        <span>Keep the original repository overview without using it as the only site entry point</span>
+                    </a>
+                </div>
+            </aside>
+        </section>
+
+        <p class="footer-note">KKiiim.github.io · Static notes with a custom landing page</p>
+    </main>
+</body>
+
+</html>
