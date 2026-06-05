@@ -6,28 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KKiiim Notes</title>
     <meta name="description"
-        content="A study archive for deep learning notes, organized as a browsable knowledge tree." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap"
-        rel="stylesheet" />
+        content="A simple GitHub Pages note browser with a left directory tree and a rendered Markdown content pane." />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.css" />
     <style>
         :root {
-            --bg: #f4efe7;
-            --bg-accent: #dde8e1;
-            --paper: rgba(255, 252, 247, 0.86);
-            --paper-strong: rgba(255, 252, 247, 0.96);
-            --ink: #1d2a26;
-            --muted: #66756e;
-            --line: rgba(23, 74, 58, 0.14);
-            --accent: #1f6a54;
-            --accent-strong: #0f4f3d;
-            --accent-soft: #dcefe7;
-            --shadow: 0 24px 60px rgba(33, 41, 37, 0.08);
-            --radius-xl: 28px;
-            --radius-lg: 20px;
-            --radius-md: 14px;
+            --bg: #f7f7f6;
+            --panel: #ffffff;
+            --panel-soft: #fbfbfa;
+            --text: #1f2328;
+            --muted: #667085;
+            --line: #e5e7eb;
+            --accent: #2563eb;
+            --accent-soft: #eff6ff;
+            --shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
         }
 
         * {
@@ -41,391 +33,826 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: "Noto Serif SC", serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at top left, rgba(31, 106, 84, 0.16), transparent 26%),
-                radial-gradient(circle at bottom right, rgba(180, 126, 84, 0.14), transparent 22%),
-                linear-gradient(180deg, var(--bg) 0%, #f7f3ed 100%);
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background-image:
-                linear-gradient(rgba(23, 74, 58, 0.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(23, 74, 58, 0.04) 1px, transparent 1px);
-            background-size: 36px 36px;
-            mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 90%);
+            color: var(--text);
+            background: var(--bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
         }
 
         a {
-            color: inherit;
+            color: var(--accent);
             text-decoration: none;
         }
 
-        .shell {
-            width: min(1120px, calc(100vw - 32px));
-            margin: 0 auto;
-            padding: 36px 0 64px;
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
-        .hero {
-            position: relative;
-            overflow: hidden;
-            padding: 40px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            border-radius: var(--radius-xl);
-            background:
-                linear-gradient(135deg, rgba(255, 252, 247, 0.95), rgba(250, 246, 240, 0.84)),
-                var(--paper);
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(16px);
+        .layout {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 248px minmax(0, 1fr);
         }
 
-        .hero::after {
-            content: "";
-            position: absolute;
-            inset: auto -40px -70px auto;
-            width: 220px;
-            height: 220px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(31, 106, 84, 0.22), transparent 68%);
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: auto;
+            padding: 18px 14px 24px;
+            border-right: 1px solid var(--line);
+            background: var(--panel-soft);
         }
 
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 14px;
-            border-radius: 999px;
-            background: rgba(31, 106, 84, 0.08);
-            color: var(--accent-strong);
-            font-size: 13px;
+        .sidebar-title {
+            margin: 0;
+            padding: 0 0 18px;
+            border-bottom: 1px solid var(--line);
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .sidebar-subtitle {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .nav-section {
+            margin-top: 24px;
+        }
+
+        .nav-section-title {
+            margin: 0 0 12px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
         }
 
-        .eyebrow::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 0 6px rgba(31, 106, 84, 0.1);
-        }
-
-        h1 {
-            margin: 18px 0 14px;
-            font-size: clamp(2.5rem, 6vw, 4.8rem);
-            line-height: 0.98;
-            letter-spacing: -0.04em;
-        }
-
-        .hero p {
-            max-width: 700px;
+        .tree,
+        .tree-children {
             margin: 0;
-            color: var(--muted);
-            font-size: 1.02rem;
-            line-height: 1.8;
-        }
-
-        .chip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 24px;
-        }
-
-        .chip {
-            padding: 11px 14px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: var(--paper-strong);
-            color: var(--accent-strong);
-            font-size: 0.95rem;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 22px;
-            margin-top: 22px;
-        }
-
-        .panel {
-            padding: 28px;
-            border: 1px solid rgba(255, 255, 255, 0.65);
-            border-radius: var(--radius-lg);
-            background: var(--paper);
-            box-shadow: var(--shadow);
-            backdrop-filter: blur(12px);
-        }
-
-        .panel h2,
-        .panel h3 {
-            margin: 0 0 10px;
-            font-size: 1.4rem;
-        }
-
-        .panel p,
-        .panel li {
-            color: var(--muted);
-            line-height: 1.75;
-        }
-
-        .panel ul {
-            margin: 12px 0 0;
-            padding-left: 18px;
-        }
-
-        .tree-wrap {
-            margin-top: 18px;
-            border-top: 1px solid var(--line);
-            padding-top: 18px;
+            padding: 0;
         }
 
         .tree-folder {
-            margin: 0 0 10px;
-            padding-left: 0;
+            margin: 0;
         }
 
-        .tree-folder>summary {
+        .tree-folder-label {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 12px 14px;
-            border-radius: var(--radius-md);
-            cursor: pointer;
-            list-style: none;
-            transition: background 160ms ease, transform 160ms ease;
+            padding: 7px 8px;
+            border-radius: 8px;
+            color: #475467;
+            font-weight: 600;
         }
 
-        .tree-folder>summary::-webkit-details-marker {
-            display: none;
-        }
-
-        .tree-folder>summary:hover {
-            background: rgba(31, 106, 84, 0.06);
-            transform: translateX(2px);
-        }
-
-        .caret {
-            width: 10px;
-            height: 10px;
-            border-right: 2px solid var(--accent);
-            border-bottom: 2px solid var(--accent);
-            transform: rotate(-45deg);
-            transition: transform 160ms ease;
-        }
-
-        .tree-folder[open]>summary .caret {
-            transform: rotate(45deg);
-        }
-
-        .folder-tag,
-        .file-tag {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 30px;
-            height: 30px;
-            border-radius: 10px;
-            font-family: "IBM Plex Mono", monospace;
-            font-size: 0.82rem;
-        }
-
-        .folder-tag {
-            background: rgba(31, 106, 84, 0.1);
-            color: var(--accent-strong);
-        }
-
-        .file-tag {
-            background: rgba(180, 126, 84, 0.12);
-            color: #8b4a2d;
+        .tree-link:hover {
+            background: #f0f2f5;
         }
 
         .tree-children {
-            margin-left: 18px;
-            padding-left: 18px;
+            margin-left: 8px;
+            padding-left: 8px;
             border-left: 1px solid var(--line);
         }
 
         .tree-link {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 8px 0;
-            padding: 11px 14px;
-            border-radius: var(--radius-md);
-            border: 1px solid transparent;
-            transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
-        }
-
-        .tree-link:hover {
-            border-color: rgba(31, 106, 84, 0.18);
-            background: rgba(31, 106, 84, 0.05);
-            transform: translateX(2px);
-        }
-
-        .mono {
-            font-family: "IBM Plex Mono", monospace;
-            font-size: 0.92rem;
-        }
-
-        .quick-links {
-            display: grid;
-            gap: 12px;
-            margin-top: 18px;
-        }
-
-        .quick-link {
-            padding: 16px;
-            border-radius: var(--radius-md);
-            background: linear-gradient(135deg, rgba(31, 106, 84, 0.08), rgba(31, 106, 84, 0.02));
-            border: 1px solid rgba(31, 106, 84, 0.12);
-        }
-
-        .quick-link strong {
             display: block;
-            margin-bottom: 6px;
-            color: var(--ink);
+            margin: 2px 0;
+            padding: 6px 8px;
+            border-radius: 8px;
+            color: #344054;
         }
 
-        .footer-note {
+        .tree-link.is-active {
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .sidebar-note {
             margin-top: 22px;
-            text-align: center;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
             color: var(--muted);
             font-size: 0.92rem;
+            line-height: 1.65;
         }
 
-        @media (max-width: 900px) {
-            .grid {
+        .content {
+            min-width: 0;
+            padding: 20px 24px 40px;
+        }
+
+        .content-shell {
+            width: min(1120px, 100%);
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .crumb {
+            min-width: 0;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--panel);
+            color: var(--muted);
+            font-size: 0.92rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .raw-link {
+            padding: 9px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--panel);
+            color: var(--text);
+        }
+
+        .article {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .article-head {
+            padding: 22px 24px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .eyebrow {
+            display: inline-block;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .article-title {
+            margin: 10px 0 6px;
+            font-size: 2rem;
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+        }
+
+        .article-description {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .status,
+        .error-box {
+            margin: 20px 24px 0;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: #fafafa;
+            color: var(--muted);
+        }
+
+        .error-box {
+            border-color: #f0d0cb;
+            background: #fff6f4;
+            color: #9a3412;
+        }
+
+        .markdown-body {
+            padding: 24px 28px 32px;
+            font-size: 1rem;
+            line-height: 1.85;
+        }
+
+        .markdown-body>*:first-child {
+            margin-top: 0;
+        }
+
+        .markdown-body h1,
+        .markdown-body h2,
+        .markdown-body h3,
+        .markdown-body h4 {
+            margin: 1.75em 0 0.7em;
+            line-height: 1.25;
+            letter-spacing: -0.02em;
+        }
+
+        .markdown-body p,
+        .markdown-body li,
+        .markdown-body blockquote {
+            color: #344054;
+        }
+
+        .markdown-body img {
+            display: block;
+            max-width: 100%;
+            margin: 1.3em auto;
+            border-radius: 12px;
+        }
+
+        .markdown-body .math-block {
+            margin: 1.2em 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .markdown-body .katex-display,
+        .note-details-body .katex-display {
+            margin: 1.2em auto;
+            text-align: center;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.15em 0.2em;
+        }
+
+        .markdown-body pre {
+            overflow: auto;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #111827;
+            color: #f9fafb;
+        }
+
+        .markdown-body :not(pre)>code {
+            padding: 0.15em 0.4em;
+            border-radius: 6px;
+            background: #eef2f6;
+        }
+
+        .markdown-body blockquote {
+            margin: 1.3em 0;
+            padding: 12px 16px;
+            border-left: 4px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.2em 0;
+        }
+
+        .markdown-body th,
+        .markdown-body td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
+
+        .markdown-body th {
+            background: #f8fafc;
+        }
+
+        .markdown-body hr {
+            border: 0;
+            border-top: 1px solid var(--line);
+            margin: 2em 0;
+        }
+
+        .note-details {
+            margin: 1.3em 0;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fcfcfc;
+            overflow: visible;
+        }
+
+        .note-details>summary {
+            cursor: pointer;
+            padding: 12px 14px;
+            font-weight: 600;
+            background: #f8fafc;
+        }
+
+        .note-details-body {
+            padding: 0 14px 16px;
+            overflow-x: auto;
+            overflow-y: visible;
+        }
+
+        .note-details-body>*:first-child {
+            margin-top: 14px;
+        }
+
+        .note-details-body>* {
+            max-width: 100%;
+        }
+
+        @media (max-width: 960px) {
+            .layout {
                 grid-template-columns: 1fr;
             }
 
-            .hero,
-            .panel {
-                padding: 24px;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .shell {
-                width: min(100vw - 20px, 1120px);
-                padding-top: 18px;
+            .sidebar {
+                position: static;
+                height: auto;
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
             }
 
-            h1 {
-                font-size: 2.45rem;
+            .content {
+                padding: 20px 16px 40px;
             }
 
-            .tree-children {
-                margin-left: 10px;
-                padding-left: 12px;
+            .markdown-body {
+                padding: 20px 16px 24px;
             }
         }
     </style>
 </head>
 
 <body>
-    <main class="shell">
-        <section class="hero">
-            <div class="eyebrow">Knowledge Archive</div>
-            <h1>Learn</h1>
-            <p>
-                This is a GitHub Pages landing page for a study archive. Pages does not automatically expose a directory
-                tree,
-                so this homepage provides an explicit entry point for <span class="mono">Learn</span>, note navigation,
-                and a
-                cleaner reading flow.
-            </p>
-            <div class="chip-row">
-                <div class="chip">1 knowledge directory</div>
-                <div class="chip">1 deep learning note</div>
-                <div class="chip">Custom GitHub Pages landing page</div>
+    <div class="layout">
+        <aside class="sidebar">
+            <h1 class="sidebar-title">KKiiim Notes</h1>
+            <p class="sidebar-subtitle">A simple note browser for GitHub Pages.</p>
+
+            <section class="nav-section">
+                <h2 class="nav-section-title">Contents</h2>
+                <div class="tree" id="tree"></div>
+            </section>
+
+            <div class="sidebar-note">
+                Local preview requires an HTTP server. Open this page through <code>http://localhost</code>, not via
+                <code>file://</code>.
             </div>
-        </section>
+        </aside>
 
-        <section class="grid">
-            <article class="panel">
-                <h2>Directory Browser</h2>
-                <p>
-                    Expand folders to browse the tree. Open Markdown files in the in-site reader. Static assets such as
-                    images keep
-                    their original file links.
-                </p>
-
-                <div class="tree-wrap">
-                    <details class="tree-folder" open>
-                        <summary>
-                            <span class="caret"></span>
-                            <span class="folder-tag">DIR</span>
-                            <span>Learn</span>
-                        </summary>
-                        <div class="tree-children">
-                            <details class="tree-folder" open>
-                                <summary>
-                                    <span class="caret"></span>
-                                    <span class="folder-tag">DIR</span>
-                                    <span>DeepLearning</span>
-                                </summary>
-                                <div class="tree-children">
-                                    <details class="tree-folder" open>
-                                        <summary>
-                                            <span class="caret"></span>
-                                            <span class="folder-tag">DIR</span>
-                                            <span>1-Xinpeng-Qiu-Neural-Networks-and-Deep-Learning</span>
-                                        </summary>
-                                        <div class="tree-children">
-                                            <a class="tree-link"
-                                                href="viewer.html?path=Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/2.md">
-                                                <span class="file-tag">MD</span>
-                                                <span>2.md</span>
-                                            </a>
-                                            <a class="tree-link"
-                                                href="Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/image.png">
-                                                <span class="file-tag">IMG</span>
-                                                <span>image.png</span>
-                                            </a>
-                                        </div>
-                                    </details>
-                                </div>
-                            </details>
-                        </div>
-                    </details>
+        <main class="content">
+            <div class="content-shell">
+                <div class="topbar">
+                    <div class="crumb" id="filePath">Resolving path...</div>
+                    <a class="raw-link" id="rawLink" href="#">Open raw file</a>
                 </div>
-            </article>
 
-            <aside class="panel">
-                <h3>Site Notes</h3>
-                <p>
-                    GitHub Pages publishes a static site. It does not behave like a file manager and will not
-                    automatically render a
-                    browsable directory tree. To expose folders, note entry points, and a visual shell, the site needs
-                    an explicit
-                    homepage.
-                </p>
+                <section class="article">
+                    <header class="article-head">
+                        <div class="eyebrow">Markdown Viewer</div>
+                        <h2 class="article-title" id="title">Loading note...</h2>
+                        <p class="article-description" id="lead">
+                            Select a note from the left tree to render Markdown, images, details blocks, and math in the
+                            page.
+                        </p>
+                    </header>
 
-                <div class="quick-links">
-                    <a class="quick-link"
-                        href="viewer.html?path=Learn/DeepLearning/1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0/2.md">
-                        <strong>Open the current note</strong>
-                        <span>Linear regression, regularization, maximum likelihood, and bias-variance
-                            decomposition</span>
-                    </a>
-                    <a class="quick-link" href="viewer.html?path=README.md">
-                        <strong>Open the repository README</strong>
-                        <span>Keep the original repository overview without using it as the only site entry point</span>
-                    </a>
-                </div>
-            </aside>
-        </section>
+                    <div class="status" id="status">Loading file content...</div>
+                    <div class="error-box" id="errorBox" hidden></div>
+                    <article class="markdown-body" id="content"></article>
+                </section>
+            </div>
+        </main>
+    </div>
 
-        <p class="footer-note">KKiiim.github.io · Static notes with a custom landing page</p>
-    </main>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js"></script>
+    <script>
+        const SITE_FILES = [
+            "Learn/DeepLearning/1-邱锡鹏-神经网络与深度学习/2.md",
+            "Learn/DeepLearning/1-邱锡鹏-神经网络与深度学习/image.png",
+            "README.md",
+            "index.html",
+            "viewer.html",
+        ];
+        const DEFAULT_NOTE_PATH = "Learn/DeepLearning/1-邱锡鹏-神经网络与深度学习/2.md";
+        const IMAGE_FILE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"]);
+        const TEXT_FILE_EXTENSIONS = new Set([".txt", ".md", ".html", ".css", ".js", ".json", ".yml", ".yaml", ".xml", ".svg"]);
+
+        const titleNode = document.getElementById("title");
+        const leadNode = document.getElementById("lead");
+        const pathNode = document.getElementById("filePath");
+        const rawLinkNode = document.getElementById("rawLink");
+        const statusNode = document.getElementById("status");
+        const errorBoxNode = document.getElementById("errorBox");
+        const contentNode = document.getElementById("content");
+        const treeNode = document.getElementById("tree");
+
+        const params = new URLSearchParams(window.location.search);
+        const initialPath = normalizePath(params.get("path") || DEFAULT_NOTE_PATH);
+
+        marked.setOptions({
+            gfm: true,
+            breaks: false,
+            headerIds: true,
+            mangle: false,
+        });
+
+        function normalizePath(path) {
+            let normalized = (path || "").trim().replace(/^\.\//, "").replace(/^\/+/, "");
+
+            for (let index = 0; index < 2 && /%[0-9A-Fa-f]{2}/.test(normalized); index += 1) {
+                try {
+                    const decoded = decodeURIComponent(normalized);
+                    if (decoded === normalized) {
+                        break;
+                    }
+                    normalized = decoded;
+                } catch {
+                    break;
+                }
+            }
+
+            return normalized;
+        }
+
+        function isExternalLink(value) {
+            return /^(https?:|mailto:|tel:|data:|javascript:)/i.test(value);
+        }
+
+        function toRelativeHref(path) {
+            const normalizedPath = normalizePath(path);
+            const encodedPath = normalizedPath
+                .split("/")
+                .filter(Boolean)
+                .map((segment) => encodeURIComponent(segment))
+                .join("/");
+
+            return normalizedPath.endsWith("/") && encodedPath ? `${encodedPath}/` : encodedPath;
+        }
+
+        function formatPathForUi(path) {
+            return normalizePath(path);
+        }
+
+        function getBaseUrlForPath(path) {
+            const baseDir = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+            return new URL(toRelativeHref(baseDir), window.location.href);
+        }
+
+        function resolveAssetPath(baseDir, target) {
+            return new URL(target, baseDir);
+        }
+
+        function normalizeSitePath(urlObject) {
+            return decodeURIComponent(urlObject.pathname.replace(/^\//, ""));
+        }
+
+        function preprocessDetailsBlocks(markdown) {
+            const blocks = [];
+            const withoutDetails = markdown.replace(/<details(?:\s+markdown="1")?>[\s\S]*?<\/details>/g, (block) => {
+                const index = blocks.push(block) - 1;
+                return `@@DETAILS_${index}@@`;
+            });
+            return { withoutDetails, blocks };
+        }
+
+        function preprocessDisplayMathBlocks(markdown) {
+            const blocks = [];
+            const withoutMath = markdown.replace(/^ {0,3}\$\$\s*$[\s\S]*?^ {0,3}\$\$\s*$/gm, (block) => {
+                const mathContent = block
+                    .replace(/^ {0,3}\$\$\s*\n?/, "")
+                    .replace(/\n? {0,3}\$\$\s*$/, "")
+                    .trim();
+                const index = blocks.push(mathContent) - 1;
+                return `@@DISPLAY_MATH_${index}@@`;
+            });
+            return { withoutMath, blocks };
+        }
+
+        function escapeHtml(value) {
+            return value
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function renderDisplayMathBlock(mathContent) {
+            if (typeof katex !== "undefined" && typeof katex.renderToString === "function") {
+                return `<div class="math-block">${katex.renderToString(mathContent, {
+                    displayMode: true,
+                    throwOnError: false,
+                    output: "htmlAndMathml",
+                })}</div>`;
+            }
+
+            return `<div class="math-block">$$\n${escapeHtml(mathContent)}\n$$</div>`;
+        }
+
+        function restoreDisplayMathBlocks(html, blocks) {
+            return blocks.reduce((currentHtml, block, index) => {
+                const token = `@@DISPLAY_MATH_${index}@@`;
+                const rendered = renderDisplayMathBlock(block);
+                return currentHtml.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
+            }, html);
+        }
+
+        function renderMarkdownHtml(markdown) {
+            const { withoutDetails, blocks } = preprocessDetailsBlocks(markdown);
+            const { withoutMath, blocks: mathBlocks } = preprocessDisplayMathBlocks(withoutDetails);
+            let html = DOMPurify.sanitize(marked.parse(withoutMath));
+
+            blocks.forEach((block, index) => {
+                const token = `@@DETAILS_${index}@@`;
+                const rendered = renderDetailsBlock(block);
+                html = html.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
+            });
+
+            return restoreDisplayMathBlocks(html, mathBlocks);
+        }
+
+        function renderDetailsBlock(block) {
+            const summaryMatch = block.match(/<summary>([\s\S]*?)<\/summary>/i);
+            const summary = summaryMatch ? summaryMatch[1].trim() : "Expand";
+            const innerMarkdown = block
+                .replace(/^<details(?:\s+markdown="1")?>/i, "")
+                .replace(/<summary>[\s\S]*?<\/summary>/i, "")
+                .replace(/<\/details>\s*$/i, "")
+                .trim();
+
+            const innerHtml = renderMarkdownHtml(innerMarkdown);
+            const safeSummary = DOMPurify.sanitize(summary, { ALLOWED_TAGS: [] });
+            return `<details class="note-details"><summary>${safeSummary}</summary><div class="note-details-body">${innerHtml}</div></details>`;
+        }
+
+        function createDirectoryNode(name, path) {
+            return { name, path, kind: "dir", children: new Map() };
+        }
+
+        function createFileNode(name, path) {
+            return { name, path, kind: "file" };
+        }
+
+        function compareTreeNodes(left, right) {
+            if (left.kind !== right.kind) {
+                return left.kind === "dir" ? -1 : 1;
+            }
+
+            return left.name.localeCompare(right.name, "zh-Hans-CN", {
+                numeric: true,
+                sensitivity: "base",
+            });
+        }
+
+        function buildFileTree(paths) {
+            const root = createDirectoryNode("", "");
+
+            paths.forEach((filePath) => {
+                const normalizedPath = normalizePath(filePath);
+                const segments = normalizedPath.split("/").filter(Boolean);
+                let current = root;
+
+                segments.forEach((segment, index) => {
+                    const nextPath = segments.slice(0, index + 1).join("/");
+                    const isFile = index === segments.length - 1;
+
+                    if (!current.children.has(segment)) {
+                        current.children.set(
+                            segment,
+                            isFile ? createFileNode(segment, nextPath) : createDirectoryNode(segment, nextPath),
+                        );
+                    }
+
+                    current = current.children.get(segment);
+                });
+            });
+
+            return root;
+        }
+
+        function getSortedChildren(node) {
+            return Array.from(node.children.values()).sort(compareTreeNodes);
+        }
+
+        function createTreeElement(node) {
+            if (node.kind === "file") {
+                const link = document.createElement("a");
+                link.className = "tree-link";
+                link.dataset.path = node.path;
+                link.href = `?path=${encodeURIComponent(node.path)}`;
+                link.textContent = node.name;
+                return link;
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "tree-folder";
+
+            const label = document.createElement("div");
+            label.className = "tree-folder-label";
+            label.textContent = node.name;
+
+            const children = document.createElement("div");
+            children.className = "tree-children";
+            getSortedChildren(node).forEach((child) => {
+                children.appendChild(createTreeElement(child));
+            });
+
+            wrapper.append(label, children);
+            return wrapper;
+        }
+
+        function renderTree() {
+            const visibleTreeFiles = SITE_FILES.filter((filePath) => {
+                const normalizedPath = normalizePath(filePath);
+                return normalizedPath.startsWith("Learn/") && !IMAGE_FILE_EXTENSIONS.has(getFileExtension(normalizedPath));
+            });
+            const tree = buildFileTree(visibleTreeFiles);
+            const fragment = document.createDocumentFragment();
+
+            getSortedChildren(tree).forEach((child) => {
+                fragment.appendChild(createTreeElement(child));
+            });
+
+            treeNode.replaceChildren(fragment);
+        }
+
+        function setActiveLink(path) {
+            treeNode.querySelectorAll("[data-path]").forEach((link) => {
+                link.classList.toggle("is-active", normalizePath(link.dataset.path) === path);
+            });
+        }
+
+        function getFileExtension(path) {
+            const fileName = path.split("/").pop() || "";
+            const extensionIndex = fileName.lastIndexOf(".");
+            return extensionIndex >= 0 ? fileName.slice(extensionIndex).toLowerCase() : "";
+        }
+
+        function renderImageFile(path) {
+            const wrapper = document.createElement("p");
+            const image = document.createElement("img");
+            image.src = toRelativeHref(path);
+            image.alt = titleNode.textContent;
+            wrapper.appendChild(image);
+            contentNode.replaceChildren(wrapper);
+        }
+
+        function renderTextFile(sourceText) {
+            const pre = document.createElement("pre");
+            const code = document.createElement("code");
+            code.textContent = sourceText;
+            pre.appendChild(code);
+            contentNode.replaceChildren(pre);
+        }
+
+        function rewriteInternalLinks(root, currentPath) {
+            const baseUrl = getBaseUrlForPath(currentPath);
+
+            root.querySelectorAll("img[src]").forEach((image) => {
+                const source = image.getAttribute("src") || "";
+                if (!source || isExternalLink(source) || source.startsWith("#")) {
+                    return;
+                }
+                image.src = resolveAssetPath(baseUrl, source).href;
+            });
+
+            root.querySelectorAll("a[href]").forEach((anchor) => {
+                const href = anchor.getAttribute("href") || "";
+                if (!href || href.startsWith("#")) {
+                    return;
+                }
+                if (isExternalLink(href)) {
+                    anchor.target = "_blank";
+                    anchor.rel = "noreferrer";
+                    return;
+                }
+
+                const resolved = resolveAssetPath(baseUrl, href);
+                const normalizedPath = normalizeSitePath(resolved);
+                if (normalizedPath.endsWith(".md")) {
+                    anchor.href = `?path=${encodeURIComponent(normalizedPath)}`;
+                    anchor.addEventListener("click", (event) => {
+                        event.preventDefault();
+                        loadFile(normalizedPath, true);
+                    });
+                    return;
+                }
+
+                anchor.href = `${resolved.pathname}${resolved.search}${resolved.hash}`;
+            });
+        }
+
+        function renderMath(root) {
+            if (typeof renderMathInElement !== "function") {
+                return;
+            }
+
+            renderMathInElement(root, {
+                output: "htmlAndMathml",
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "$", right: "$", display: false },
+                    { left: "\\(", right: "\\)", display: false },
+                    { left: "\\[", right: "\\]", display: true },
+                ],
+                throwOnError: false,
+            });
+        }
+
+        function showError(message) {
+            statusNode.hidden = true;
+            errorBoxNode.hidden = false;
+            errorBoxNode.textContent = message;
+            titleNode.textContent = "Unable to open this file";
+            leadNode.textContent = "Make sure the file path is correct and preview this site over HTTP instead of file://.";
+        }
+
+        function setFileMeta(path) {
+            pathNode.textContent = formatPathForUi(path);
+            rawLinkNode.href = toRelativeHref(path);
+            rawLinkNode.target = "_blank";
+            rawLinkNode.rel = "noreferrer";
+            titleNode.textContent = formatPathForUi(path.split("/").pop() || path);
+            leadNode.textContent = `Current file: ${formatPathForUi(path)}`;
+            document.title = `${titleNode.textContent} · KKiiim Notes`;
+        }
+
+        async function loadFile(path, updateHistory) {
+            const normalizedPath = normalizePath(path);
+
+            if (!normalizedPath) {
+                showError("Missing path parameter.");
+                return;
+            }
+
+            if (window.location.protocol === "file:") {
+                showError("This page must be served over HTTP. Run a local server such as: python3 -m http.server 8000");
+                return;
+            }
+
+            statusNode.hidden = false;
+            errorBoxNode.hidden = true;
+            contentNode.innerHTML = "";
+            setActiveLink(normalizedPath);
+            setFileMeta(normalizedPath);
+
+            if (updateHistory) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set("path", normalizedPath);
+                window.history.replaceState({}, "", nextUrl);
+            }
+
+            const extension = getFileExtension(normalizedPath);
+
+            if (IMAGE_FILE_EXTENSIONS.has(extension)) {
+                renderImageFile(normalizedPath);
+                statusNode.hidden = true;
+                return;
+            }
+
+            if (!TEXT_FILE_EXTENSIONS.has(extension) && extension) {
+                statusNode.hidden = true;
+                renderTextFile("This file type is available through the raw link above.");
+                return;
+            }
+
+            try {
+                const response = await fetch(toRelativeHref(normalizedPath));
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const sourceText = await response.text();
+
+                if (extension !== ".md") {
+                    renderTextFile(sourceText);
+                    statusNode.hidden = true;
+                    return;
+                }
+
+                contentNode.innerHTML = renderMarkdownHtml(sourceText);
+                rewriteInternalLinks(contentNode, normalizedPath);
+                renderMath(contentNode);
+                statusNode.hidden = true;
+            } catch (error) {
+                showError(`Failed to read file: ${error.message}`);
+            }
+        }
+
+        treeNode.addEventListener("click", (event) => {
+            const link = event.target.closest("[data-path]");
+            if (!link) {
+                return;
+            }
+
+            event.preventDefault();
+            loadFile(link.dataset.path, true);
+        });
+
+        renderTree();
+        loadFile(initialPath, false);
+    </script>
 </body>
 
 </html>

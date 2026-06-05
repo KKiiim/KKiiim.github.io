@@ -11,6 +11,7 @@
         href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.css" />
     <style>
         :root {
             --bg: #f6f1ea;
@@ -193,6 +194,21 @@
             box-shadow: var(--shadow);
         }
 
+        .markdown-body .math-block {
+            margin: 1.2em 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .markdown-body .katex-display,
+        .note-details-body .katex-display {
+            margin: 1.2em auto;
+            text-align: center;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.15em 0.2em;
+        }
+
         .markdown-body pre {
             overflow: auto;
             padding: 16px 18px;
@@ -253,7 +269,7 @@
             border: 1px solid var(--line);
             border-radius: 18px;
             background: rgba(255, 252, 247, 0.92);
-            overflow: hidden;
+            overflow: visible;
         }
 
         .note-details>summary {
@@ -264,9 +280,18 @@
             background: rgba(31, 106, 84, 0.06);
         }
 
-        .note-details> :not(summary) {
-            padding-left: 18px;
-            padding-right: 18px;
+        .note-details-body {
+            padding: 0 18px 18px;
+            overflow-x: auto;
+            overflow-y: visible;
+        }
+
+        .note-details-body>*:first-child {
+            margin-top: 16px;
+        }
+
+        .note-details-body>* {
+            max-width: 100%;
         }
 
         @media (max-width: 720px) {
@@ -306,6 +331,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js"></script>
     <script>
         const titleNode = document.getElementById("title");
         const leadNode = document.getElementById("lead");
@@ -316,10 +342,7 @@
         const contentNode = document.getElementById("content");
 
         const params = new URLSearchParams(window.location.search);
-        const sourcePath = params.get("path");
-        const labelMap = {
-            "1-%E9%82%B1%E9%94%A1%E9%B9%8F-%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E4%B8%8E%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0": "1-Xinpeng-Qiu-Neural-Networks-and-Deep-Learning",
-        };
+        const sourcePath = normalizePath(params.get("path"));
 
         marked.setOptions({
             gfm: true,
@@ -332,8 +355,37 @@
             return /^(https?:|mailto:|tel:|data:|javascript:)/i.test(value);
         }
 
+        function normalizePath(path) {
+            let normalized = (path || "").trim().replace(/^\.\//, "").replace(/^\/+/, "");
+
+            for (let index = 0; index < 2 && /%[0-9A-Fa-f]{2}/.test(normalized); index += 1) {
+                try {
+                    const decoded = decodeURIComponent(normalized);
+                    if (decoded === normalized) {
+                        break;
+                    }
+                    normalized = decoded;
+                } catch {
+                    break;
+                }
+            }
+
+            return normalized;
+        }
+
+        function toRelativeHref(path) {
+            const normalizedPath = normalizePath(path);
+            const encodedPath = normalizedPath
+                .split("/")
+                .filter(Boolean)
+                .map((segment) => encodeURIComponent(segment))
+                .join("/");
+
+            return normalizedPath.endsWith("/") && encodedPath ? `${encodedPath}/` : encodedPath;
+        }
+
         function resolveAssetPath(baseDir, target) {
-            const resolved = new URL(target, `${window.location.origin}/${baseDir}`);
+            const resolved = new URL(target, new URL(toRelativeHref(baseDir), window.location.href));
             return resolved;
         }
 
@@ -350,6 +402,62 @@
             return { withoutDetails, blocks };
         }
 
+        function preprocessDisplayMathBlocks(markdown) {
+            const blocks = [];
+            const withoutMath = markdown.replace(/^ {0,3}\$\$\s*$[\s\S]*?^ {0,3}\$\$\s*$/gm, (block) => {
+                const mathContent = block
+                    .replace(/^ {0,3}\$\$\s*\n?/, "")
+                    .replace(/\n? {0,3}\$\$\s*$/, "")
+                    .trim();
+                const index = blocks.push(mathContent) - 1;
+                return `@@DISPLAY_MATH_${index}@@`;
+            });
+            return { withoutMath, blocks };
+        }
+
+        function escapeHtml(value) {
+            return value
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function renderDisplayMathBlock(mathContent) {
+            if (typeof katex !== "undefined" && typeof katex.renderToString === "function") {
+                return `<div class="math-block">${katex.renderToString(mathContent, {
+                    displayMode: true,
+                    throwOnError: false,
+                    output: "htmlAndMathml",
+                })}</div>`;
+            }
+
+            return `<div class="math-block">$$\n${escapeHtml(mathContent)}\n$$</div>`;
+        }
+
+        function restoreDisplayMathBlocks(html, blocks) {
+            return blocks.reduce((currentHtml, block, index) => {
+                const token = `@@DISPLAY_MATH_${index}@@`;
+                const rendered = renderDisplayMathBlock(block);
+                return currentHtml.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
+            }, html);
+        }
+
+        function renderMarkdownHtml(markdown) {
+            const { withoutDetails, blocks } = preprocessDetailsBlocks(markdown);
+            const { withoutMath, blocks: mathBlocks } = preprocessDisplayMathBlocks(withoutDetails);
+            let html = DOMPurify.sanitize(marked.parse(withoutMath));
+
+            blocks.forEach((block, index) => {
+                const token = `@@DETAILS_${index}@@`;
+                const rendered = renderDetailsBlock(block);
+                html = html.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
+            });
+
+            return restoreDisplayMathBlocks(html, mathBlocks);
+        }
+
         function renderDetailsBlock(block) {
             const summaryMatch = block.match(/<summary>([\s\S]*?)<\/summary>/i);
             const summary = summaryMatch ? summaryMatch[1].trim() : "Expand";
@@ -359,20 +467,14 @@
                 .replace(/<\/details>\s*$/i, "")
                 .trim();
 
-            const innerHtml = DOMPurify.sanitize(marked.parse(innerMarkdown));
+            const innerHtml = renderMarkdownHtml(innerMarkdown);
             const safeSummary = DOMPurify.sanitize(summary, { ALLOWED_TAGS: [] });
 
-            return `<details class="note-details"><summary>${safeSummary}</summary>${innerHtml}</details>`;
+            return `<details class="note-details"><summary>${safeSummary}</summary><div class="note-details-body">${innerHtml}</div></details>`;
         }
 
         function formatPathForUi(path) {
-            return path
-                .split("/")
-                .map((segment) => {
-                    const encodedSegment = encodeURIComponent(segment);
-                    return labelMap[encodedSegment] || encodedSegment;
-                })
-                .join("/");
+            return normalizePath(path);
         }
 
         function rewriteInternalLinks(root, currentPath) {
@@ -416,6 +518,7 @@
             }
 
             renderMathInElement(root, {
+                output: "htmlAndMathml",
                 delimiters: [
                     { left: "$$", right: "$$", display: true },
                     { left: "$", right: "$", display: false },
@@ -440,28 +543,24 @@
                 return;
             }
 
+            if (window.location.protocol === "file:") {
+                showError("This page must be served over HTTP. Run a local server such as: python3 -m http.server 8000");
+                return;
+            }
+
             pathNode.textContent = formatPathForUi(sourcePath);
-            rawLinkNode.href = sourcePath;
+            rawLinkNode.href = toRelativeHref(sourcePath);
             titleNode.textContent = formatPathForUi(sourcePath.split("/").pop());
             document.title = `${titleNode.textContent} · KKiiim Viewer`;
 
             try {
-                const response = await fetch(sourcePath);
+                const response = await fetch(toRelativeHref(sourcePath));
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
                 }
 
                 const markdown = await response.text();
-                const { withoutDetails, blocks } = preprocessDetailsBlocks(markdown);
-                let html = DOMPurify.sanitize(marked.parse(withoutDetails));
-
-                blocks.forEach((block, index) => {
-                    const token = `@@DETAILS_${index}@@`;
-                    const rendered = renderDetailsBlock(block);
-                    html = html.replace(`<p>${token}</p>`, rendered).replace(token, rendered);
-                });
-
-                contentNode.innerHTML = html;
+                contentNode.innerHTML = renderMarkdownHtml(markdown);
                 rewriteInternalLinks(contentNode, sourcePath);
                 renderMath(contentNode);
                 statusNode.hidden = true;
